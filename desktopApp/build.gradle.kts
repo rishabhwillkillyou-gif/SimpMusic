@@ -565,6 +565,22 @@ tasks.withType<AbstractJPackageTask>().configureEach {
     notCompatibleWithConfigurationCache("Compose Desktop JPackage tasks are not yet compatible with configuration cache")
 }
 
+// jlink's stripped runtime omits the standard CDS archive. Build one from the matching
+// JDK inside the generated image so both MSI and portable launches can share core classes.
+// This archive contains JDK classes only, with no account/profile data or training session.
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJLinkTask>().configureEach {
+    if (System.getProperty("os.name").contains("Windows", ignoreCase = true)) {
+        doLast {
+            val image = destinationDir.get().asFile
+            val launcher = image.resolve("bin/java.exe")
+            java.io.File(javaHome.get(), "bin/java.exe").copyTo(launcher, overwrite = true)
+            val process = ProcessBuilder(launcher.absolutePath, "-Xshare:dump").inheritIO().start()
+            check(process.waitFor() == 0) { "Could not generate the runtime CDS archive" }
+            check(image.resolve("bin/server/classes.jsa").isFile) { "Runtime CDS archive was not generated" }
+        }
+    }
+}
+
 private fun downloadFile(
     url: String,
     destFile: java.io.File,
