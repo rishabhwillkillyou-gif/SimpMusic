@@ -32,44 +32,13 @@ actual suspend fun restoreNative(
     uri: Uri,
     getData: () -> Unit,
 ) {
-    ZipInputStream(
-        FileInputStream(File(uri.toString())),
-    ).use { inputStream ->
-        var entry =
-            try {
-                inputStream.nextEntry
-            } catch (e: Exception) {
-                null
-            }
-        while (entry != null) {
-            Logger.d("BackupRestore", "Processing entry: ${entry.name}")
-            when {
-                entry.name == "$SETTINGS_FILENAME.preferences_pb" -> {
-                    File(getHomeFolderPath(listOf(".simpmusic")), "$SETTINGS_FILENAME.preferences_pb")
-                        .outputStream()
-                        .use { outputStream ->
-                            inputStream.copyTo(outputStream)
-                        }
-                }
-
-                entry.name == DB_NAME -> {
-                    runBlocking(Dispatchers.IO) {
-                        commonRepository.databaseDaoCheckpoint()
-                        commonRepository.closeDatabase()
-                    }
-                    FileOutputStream(commonRepository.getDatabasePath()).use { outputStream ->
-                        inputStream.copyTo(outputStream)
-                    }
-                }
-            }
-            entry = inputStream.nextEntry
-        }
-        withContext(Dispatchers.Main) {
-            showToast(getString(Res.string.restore_success), ToastGravity.Bottom)
-            showToast("App will restart to apply changes", ToastGravity.Bottom)
-            delay(2000)
-            exitProcess(0)
-        }
+    withContext(Dispatchers.IO) {
+        com.maxrave.simpmusic.DesktopBackup.stageRestore(File(uri.toString()))
+    }
+    withContext(Dispatchers.Main) {
+        showToast("Backup validated. Reopen RishiFy to apply it; the current data will be preserved in a rollback folder.", ToastGravity.Bottom)
+        delay(2000)
+        exitProcess(0)
     }
 }
 
@@ -78,23 +47,9 @@ actual suspend fun backupNative(
     uri: Uri,
     backupDownloaded: Boolean,
 ) {
-    FileOutputStream(File(uri.toString())).use {
-        it.buffered().zipOutputStream().use { outputStream ->
-            File(getHomeFolderPath(listOf(".simpmusic")), "$SETTINGS_FILENAME.preferences_pb")
-                .inputStream()
-                .buffered()
-                .use { inputStream ->
-                    outputStream.putNextEntry(ZipEntry("$SETTINGS_FILENAME.preferences_pb"))
-                    inputStream.copyTo(outputStream)
-                }
-            runBlocking(Dispatchers.IO) {
-                commonRepository.databaseDaoCheckpoint()
-            }
-            FileInputStream(commonRepository.getDatabasePath()).use { inputStream ->
-                outputStream.putNextEntry(ZipEntry(DB_NAME))
-                inputStream.copyTo(outputStream)
-            }
-        }
+    withContext(Dispatchers.IO) {
+        commonRepository.databaseDaoCheckpoint()
+        com.maxrave.simpmusic.DesktopBackup.writeArchive(File(uri.toString()), File(commonRepository.getDatabasePath()))
     }
 }
 

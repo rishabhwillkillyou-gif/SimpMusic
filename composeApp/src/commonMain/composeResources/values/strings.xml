@@ -904,4 +904,10 @@
     <string name="login_sync_failed">Something went wrong. Please try again.</string>
     <string name="modified_build_title">Unofficial app</string>
     <string name="modified_build_message">You are using an unofficial copy of SimpMusic that was modified or repackaged by someone else. It cannot be used. Download the official version from simpmusic.org.</string>
+    <string name="refresh_radio">Refresh Radio</string>
+    <string name="refreshing_radio">Refreshing radio…</string>
+    <string name="radio_refreshed">Radio refreshed from current song</string>
+    <string name="radio_refresh_failed">Radio could not be refreshed. Please try again.</string>
+    <string name="queue_play_next_done">Song will play next</string>
+    <string name="queue_play_next_failed">Queue changed. Please try again.</string>
 </resources>

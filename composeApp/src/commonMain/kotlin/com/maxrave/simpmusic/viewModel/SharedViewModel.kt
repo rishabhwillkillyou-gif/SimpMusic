@@ -589,6 +589,7 @@ class SharedViewModel(
     }
 
     private fun getLikeStatus(videoId: String?) {
+        if (videoId.isNullOrBlank()) return
         viewModelScope.launch {
             if (videoId != null) {
                 _likeStatus.value = false

@@ -824,6 +824,11 @@ val mpvSetupAll by tasks.registering {
 buildkonfig {
     packageName = "com.maxrave.simpmusic"
     exposeObjectWithName = "BuildKonfig"
+    targetConfigs {
+        create("jvm") {
+            buildConfigField(STRING, "versionName", "Windows v0.2 (2.2.0)")
+        }
+    }
     defaultConfigs {
         val versionName =
             libs.versions.version.name

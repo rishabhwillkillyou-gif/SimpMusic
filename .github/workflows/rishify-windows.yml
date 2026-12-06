@@ -2,7 +2,7 @@ name: RishiFy Windows MSI
 
 on:
   push:
-    branches: [ rishify-windows-v0.1 ]
+    branches: [ rishify-windows-v0.2 ]
   pull_request:
     branches: [ dev ]
   workflow_dispatch:
@@ -87,6 +87,10 @@ jobs:
           New-Item -ItemType Directory -Force -Path mpv-natives | Out-Null
           tar -xzf $archive -C mpv-natives
           Get-ChildItem -Recurse mpv-natives\windows-x64
+
+      - name: Verify desktop radio, persistence, backup and native playback
+        shell: pwsh
+        run: ./gradlew.bat :domain:jvmTest :data:jvmTest :media-jvm:test :composeApp:jvmTest --no-configuration-cache --stacktrace
 
       - name: Build RishiFy MSI
         shell: pwsh

@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -47,6 +48,11 @@ import io.sentry.Sentry
 import io.sentry.SentryLevel
 import io.sentry.protocol.User
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -197,7 +203,9 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
         deepLinkArg?.let { DesktopDeepLinkHandler.onNewUri(it) }
     }
 
+    DesktopStartup.mark("before-koin")
     // Initialize Koin ONCE before application starts
+    DesktopBackup.applyPendingRestore()
     startKoin {
         loadAllModules(
             AppIdentity(
@@ -209,13 +217,14 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
         loadKoinModules(viewModelModule)
     }
 
+    DesktopStartup.mark("after-koin")
     val language =
         runBlocking {
             getKoin()
                 .get<DataStoreManager>()
                 .language
                 .first()
-                .substring(0..1)
+                .take(2)
         }
     changeLanguageNative(language)
 
@@ -257,10 +266,12 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
     }
 
     // Register simpmusic:// protocol handler on Windows (HKCU, no admin needed)
-    WindowsProtocolRegistrar.register()
+    if (!java.lang.Boolean.getBoolean("rishify.testProfile")) {
+        CoroutineScope(Dispatchers.IO + SupervisorJob()).launch { WindowsProtocolRegistrar.register() }
+    }
 
     val desktopNotificationManager = getKoin().get<DesktopNotificationManager>()
-    desktopNotificationManager.initialize()
+    CoroutineScope(Dispatchers.IO + SupervisorJob()).launch { desktopNotificationManager.initialize() }
 
     val sharedViewModel = getKoin().get<SharedViewModel>()
     // RishiFy builds are distributed through our own release channel.
@@ -271,6 +282,7 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
         sharedViewModel.setIntent(intent)
     }
 
+    DesktopStartup.mark("before-compose")
     application {
         // A second launch writes a tiny restore request file and exits before touching DataStore.
         // Polling here is deliberately lightweight and also covers the brief startup window before
@@ -375,47 +387,9 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
         // invisible window. PowerShell `Get-CimInstance` is the modern
         // replacement; we try it first and fall back to wmic for older
         // hosts.
-        val isVM =
-            remember {
-                val osName = System.getProperty("os.name", "")
-                // Linux takes the VM branch too: undecorated + transparent breaks on some
-                // distros/WMs, so like Spotify it keeps the native title bar there.
-                if (osName.contains("Linux", ignoreCase = true)) {
-                    return@remember true
-                }
-                if (!osName.contains("Windows", ignoreCase = true)) {
-                    return@remember false
-                }
-                val probes =
-                    listOf(
-                        listOf(
-                            "powershell",
-                            "-NoProfile",
-                            "-Command",
-                            "(Get-CimInstance Win32_ComputerSystem | " +
-                                "Select-Object Manufacturer,Model | " +
-                                "Format-List | Out-String).Trim()",
-                        ),
-                        listOf("wmic", "computersystem", "get", "manufacturer,model"),
-                    )
-                val sysInfo =
-                    probes
-                        .asSequence()
-                        .mapNotNull { cmd ->
-                            runCatching {
-                                val p =
-                                    ProcessBuilder(cmd)
-                                        .redirectErrorStream(true)
-                                        .start()
-                                val out = p.inputStream.bufferedReader().readText()
-                                if (p.waitFor() == 0 && out.isNotBlank()) out else null
-                            }.getOrNull()
-                        }.firstOrNull()
-                        .orEmpty()
-                val vmTokens = listOf("Parallels", "VirtualBox", "VMware", "QEMU", "KVM", "Xen", "Hyper-V")
-                vmTokens.any { sysInfo.contains(it, ignoreCase = true) } ||
-                    System.getProperty("compose.window.no-transparent", "false").toBooleanStrictOrNull() == true
-            }
+        // Native decoration is a safe first-run fallback. Hardware discovery runs off the EDT
+        // and caches its result for the next launch, instead of spawning PowerShell before Window.
+        val isVM = remember { DesktopStartup.useNativeChrome() }
         // Publish whether the custom title bar will be mounted so getScreenSizeInfo() can
         // subtract the 40dp strip it occupies above the content (see DesktopWindowChrome).
         LaunchedEffect(isVM) {
@@ -432,6 +406,10 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
             state = windowState,
             visible = isVisible,
         ) {
+            LaunchedEffect(Unit) {
+                withFrameNanos { }
+                DesktopStartup.mark("first-app-frame")
+            }
             // Returning from macOS System Settings is the only reliable time to learn whether the
             // user enabled notifications after denying the one-shot system prompt.
             DisposableEffect(window) {
@@ -525,7 +503,7 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
                             add(
                                 OkHttpNetworkFetcherFactory(
                                     callFactory = {
-                                        OkHttpClient()
+                                        DesktopStartup.artworkClient
                                     },
                                 ),
                             )

@@ -45,6 +45,7 @@ private fun forceLinuxWmClass(appName: String = "RishiFy") {
 }
 
 fun main(args: Array<String>) {
+    DesktopStartup.mark("main-entry")
     forceLinuxWmClass()
     runDesktopApp(args)
 }
