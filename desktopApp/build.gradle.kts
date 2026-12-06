@@ -4,6 +4,7 @@ import org.apache.commons.io.FileUtils
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 import java.net.URI
+import java.io.File as JavaFile
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -573,7 +574,7 @@ tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJLinkTask
         doLast {
             val image = destinationDir.get().asFile
             val launcher = image.resolve("bin/java.exe")
-            java.io.File(javaHome.get(), "bin/java.exe").copyTo(launcher, overwrite = true)
+            JavaFile(javaHome.get(), "bin/java.exe").copyTo(launcher, overwrite = true)
             val process = ProcessBuilder(launcher.absolutePath, "-Xshare:dump").inheritIO().start()
             check(process.waitFor() == 0) { "Could not generate the runtime CDS archive" }
             check(image.resolve("bin/server/classes.jsa").isFile) { "Runtime CDS archive was not generated" }
