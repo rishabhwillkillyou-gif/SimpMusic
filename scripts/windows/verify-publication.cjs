@@ -1,12 +1,12 @@
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
-const release=path.resolve(process.argv[2]||'output/RishiFy-Windows-v0.2-x64-Verified');
+const release=path.resolve(process.argv[2]||'output/RishiFy-Windows-v0.2-x64-RC2-P0-Final');
 const git=(args,cwd=process.cwd())=>cp.execFileSync('git',args,{cwd,encoding:'utf8'}).trim();
 const core=path.resolve('core');
 const parentBranch='rishify-windows-v0.2',coreBranch='rishify-windows-v0.2-core';
 if(git(['branch','--show-current'])!==parentBranch||git(['branch','--show-current'],core)!==coreBranch)throw Error('Unexpected development branch');
 if(git(['status','--porcelain'])||git(['status','--porcelain'],core))throw Error('Source worktrees must be clean');
 const parentCommit=git(['rev-parse','HEAD']),coreCommit=git(['rev-parse','HEAD'],core);
-if(coreCommit!=='21f83e8b62c5013bfa0b4d38f39cf7eca9fb5c27')throw Error('Corrected core checkpoint changed');
+git(['merge-base','--is-ancestor','21f83e8b62c5013bfa0b4d38f39cf7eca9fb5c27','HEAD'],core);
 const gitlink=git(['ls-tree','HEAD','core']).split(/\s+/)[2];
 if(gitlink!==coreCommit)throw Error('Parent does not pin the published corrected core');
 for(const [revision,cwd] of [['d6335cb2',process.cwd()],['570ca4ba',core]])git(['merge-base','--is-ancestor',revision,'HEAD'],cwd);

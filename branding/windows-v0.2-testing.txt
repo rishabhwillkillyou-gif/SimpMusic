@@ -1,16 +1,20 @@
-RishiFy Windows v0.2 RC - start personal testing
+RishiFy Windows v0.2 RC2 / 2.2.1 - start personal testing
 
-This is a release candidate, not production approval. Installer version: 2.2.0.
+This is a release candidate, not production approval. Installer version: 2.2.1.
+It supersedes the affected 2.2.0 Radio regression build; Windows v0.2 is not stable.
 
 QUICK START WITH YOUR EXISTING DATA PRESERVED
 Open PowerShell in this release folder and run:
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-Isolated-Test.ps1
+  powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-Isolated-Test.ps1 -RadioTrace
 The packaged runtime is included; no separate Java installation is needed.
 Your test library/preferences will be stored in the sibling folder
-  ..\RishiFy-v0.2-user-test-profile
+  ..\RishiFy-v0.2-RC2-user-test-profile
 It starts empty. Existing installed .rishify data and protocol associations are
 not changed. The launcher restores its environment after starting the child.
 You may reuse this test profile for your acceptance sessions.
+With -RadioTrace, recommendation API responses, filter counts and queue guards
+are saved under that profile's .rishify/diagnostics/. Each process log is capped
+at 64 MiB. Omit the switch for normal use. No authorization headers are logged.
 
 ARTIFACTS
 - RishiFy-Windows-v0.2-x64.msi: unsigned x64 installer. To test OS upgrade/
@@ -40,7 +44,9 @@ proven by the automated fixtures. Library backups include database/preferences/
 Radio history, not downloaded media file contents.
 
 EVIDENCE
-51 automated tests passed. See automated-test-results.json, runtime-tests.txt,
+57 automated tests passed, including the new P0 full-pipeline and real online
+three-seed playback/Radio scenarios. See radio-p0-report.txt,
+radio-p0-verification.json, automated-test-results.json, runtime-tests.txt,
 windows-v0.2-engineering-report.txt and startup-benchmarks.json.
 Checksums: SHA256SUMS.txt and artifact-sha256.json. The checksum-verification.json
 records developer readback, including every portable ZIP payload file.

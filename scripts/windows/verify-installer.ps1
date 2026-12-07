@@ -1,4 +1,4 @@
-param([string]$ReleaseDirectory='output\RishiFy-Windows-v0.2-x64-Verified',[switch]$ReuseExtraction)
+param([string]$ReleaseDirectory='output\RishiFy-Windows-v0.2-x64-RC2-P0-Final',[switch]$ReuseExtraction)
 $ErrorActionPreference='Stop'
 $release=(Resolve-Path -LiteralPath $ReleaseDirectory).Path
 $msi=Join-Path $release 'RishiFy-Windows-v0.2-x64.msi'

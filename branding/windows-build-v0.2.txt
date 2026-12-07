@@ -1,2 +1,2 @@
 RishiFy Windows v0.2
-Windows Installer version: 2.2.0
+Windows Installer version: 2.2.1 (P0 Radio correction, RC2)

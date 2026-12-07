@@ -1,10 +1,10 @@
-param([string]$ReleaseDirectory='output\RishiFy-Windows-v0.2-x64-Verified')
+param([string]$ReleaseDirectory='output\RishiFy-Windows-v0.2-x64-RC2-P0-Final')
 $ErrorActionPreference='Stop'
 $release=(Resolve-Path -LiteralPath $ReleaseDirectory).Path
 foreach($required in @('artifact-verification.json','installer-payload-verification.json','release-manifest.json','startup-benchmarks.json','runtime-tests.txt','publication-verification.json','library-upgrade-verification.json')) {
     if (!(Test-Path -LiteralPath (Join-Path $release $required))) { throw "Missing release evidence: $required" }
 }
-foreach($required in @('artifact-verification.json','installer-payload-verification.json','publication-verification.json','library-upgrade-verification.json')) {
+foreach($required in @('artifact-verification.json','installer-payload-verification.json','publication-verification.json','library-upgrade-verification.json','radio-p0-verification.json')) {
     if (!(Get-Content -LiteralPath (Join-Path $release $required) -Raw | ConvertFrom-Json).passed) { throw "Release verification has not passed: $required" }
 }
 $tests=Get-Content -LiteralPath (Join-Path $release 'automated-test-results.json') -Raw | ConvertFrom-Json

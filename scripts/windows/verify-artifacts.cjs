@@ -1,11 +1,11 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const release=path.resolve(process.argv[2]||'output/RishiFy-Windows-v0.2-x64-Verified');
+const release=path.resolve(process.argv[2]||'output/RishiFy-Windows-v0.2-x64-RC2-P0-Final');
 const app=path.join(release,'portable/RishiFy');
 const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const machine=p=>{const b=fs.readFileSync(p);return b.readUInt16LE(b.readUInt32LE(0x3c)+4);};
 const jars=fs.readdirSync(path.join(app,'app')).filter(f=>f.endsWith('.jar'));
 const checks=[];
-for(const module of ['core/domain','core/media/media-jvm','core/data','composeApp','desktopApp']){
+for(const module of ['core/domain','core/service/kotlinYtmusicScraper','core/media/media-jvm','core/data','composeApp','desktopApp']){
  const lib=path.join(module,'build/libs');
  const built=fs.readdirSync(lib).filter(f=>f.endsWith('.jar')&&!f.includes('-sources')&&!f.includes('-javadoc'));
  for(const name of built){
@@ -24,7 +24,7 @@ if(hash(dll)!==hash('mpv-natives/windows-x64/libmpv-2.dll'))throw Error('Package
 const cds=path.join(app,'runtime/bin/server/classes.jsa');
 if(!fs.existsSync(cds))throw Error('Runtime CDS archive is missing');
 const metadata=JSON.parse(fs.readFileSync(path.join(release,'installer-properties.json'),'utf8').replace(/^\uFEFF/,''));
-if(metadata.ProductName!=='RishiFy'||metadata.ProductVersion!=='2.2.0'||metadata.UpgradeCode!=='{E050E261-8241-3849-AEAC-98D247188D8E}')throw Error('Installer identity changed unexpectedly');
+if(metadata.ProductName!=='RishiFy'||metadata.ProductVersion!=='2.2.1'||metadata.UpgradeCode!=='{E050E261-8241-3849-AEAC-98D247188D8E}')throw Error('Installer identity changed unexpectedly');
 const result={passed:true,architecture:'x64',packagedModules:checks,mpvSha256:hash(dll),cdsBytes:fs.statSync(cds).size,installerIdentity:metadata};
 fs.writeFileSync(path.join(release,'artifact-verification.json'),JSON.stringify(result,null,2)+'\n');
 console.log(JSON.stringify(result,null,2));

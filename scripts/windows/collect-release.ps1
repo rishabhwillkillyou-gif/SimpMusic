@@ -1,4 +1,4 @@
-param([string]$OutputDirectory='output\RishiFy-Windows-v0.2-x64-Verified', [string]$BuildLog='.build-tools\build-release-resumed.log')
+param([string]$OutputDirectory='output\RishiFy-Windows-v0.2-x64-RC2-P0-Final', [string]$BuildLog='.build-tools\build-radio-p0-final.log')
 $ErrorActionPreference='Stop'
 $repoRoot=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 Set-Location -LiteralPath $repoRoot
@@ -9,7 +9,7 @@ $portable=Join-Path $release 'portable'
 if (Test-Path -LiteralPath $portable) { throw 'A portable release is already present; preserve it and choose a new output directory.' }
 New-Item -ItemType Directory -Path $portable | Out-Null
 Copy-Item -LiteralPath 'desktopApp\build\compose\binaries\main\app\RishiFy' -Destination $portable -Recurse
-Copy-Item -LiteralPath 'desktopApp\build\compose\binaries\main\msi\RishiFy-2.2.0.msi' -Destination (Join-Path $release 'RishiFy-Windows-v0.2-x64.msi')
+Copy-Item -LiteralPath 'desktopApp\build\compose\binaries\main\msi\RishiFy-2.2.1.msi' -Destination (Join-Path $release 'RishiFy-Windows-v0.2-x64.msi')
 Copy-Item -LiteralPath 'LICENSE','branding\windows-v0.2-engineering-report.txt','branding\windows-v0.2-changelog.txt' -Destination $release
 $logs=Join-Path $release 'verification'
 New-Item -ItemType Directory -Path $logs | Out-Null

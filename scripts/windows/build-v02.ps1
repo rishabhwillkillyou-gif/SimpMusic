@@ -1,4 +1,4 @@
-param([switch]$SkipTests)
+param([switch]$SkipTests, [switch]$RadioOnline)
 $ErrorActionPreference='Stop'
 $repoRoot=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 Set-Location -LiteralPath $repoRoot
@@ -17,5 +17,7 @@ tar -xzf $nativeArchive -C $nativeRoot
 if ($LASTEXITCODE -ne 0) { throw 'Native archive extraction failed' }
 $tasks=@(':desktopApp:createDistributable',':desktopApp:packageMsi')
 if (!$SkipTests) { $tasks+=@(':composeApp:jvmTest',':domain:jvmTest',':data:jvmTest',':media-jvm:test') }
-& .\gradlew.bat @tasks -PisFullBuild=false --no-configuration-cache --console=plain
+$radioArguments=@()
+if ($RadioOnline) { $radioArguments+= '-PradioOnline=true' }
+& .\gradlew.bat @tasks @radioArguments -PisFullBuild=false --no-configuration-cache --console=plain
 if ($LASTEXITCODE -ne 0) { throw 'Windows build or tests failed; inspect Gradle output.' }

@@ -1,5 +1,5 @@
 const fs=require('node:fs'), path=require('node:path'), cp=require('node:child_process'), crypto=require('node:crypto');
-const out=path.resolve(process.argv[2]||'output/RishiFy-Windows-v0.2-x64-Verified');
+const out=path.resolve(process.argv[2]||'output/RishiFy-Windows-v0.2-x64-RC2-P0-Final');
 fs.mkdirSync(out,{recursive:true});
 const git=(args,cwd=process.cwd())=>cp.execFileSync('git',args,{cwd,encoding:'utf8'}).trim();
 const readJson=p=>fs.existsSync(p)?JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,'')):null;
@@ -51,11 +51,14 @@ const benchmarks={
 };
 const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const finalTimingKeys=['finalBundledLauncher','finalMsiPayloadLauncher','resumedBaselineLauncher'];
-benchmarks.finalSummary=Object.fromEntries(finalTimingKeys.map(key=>{
+benchmarks.historicalRC1Summary=Object.fromEntries(finalTimingKeys.map(key=>{
  const samples=benchmarks[key];
  if(!Array.isArray(samples)||samples.length!==3||samples.some(s=>!s.launcher||!(s.mainWindowMs>0)||s.exited))throw Error('Incomplete final benchmark: '+key);
  return [key,{freshProfileMs:samples[0].mainWindowMs,warmSamplesMs:samples.slice(1).map(s=>s.mainWindowMs),warmMeanMs:samples.slice(1).reduce((n,s)=>n+s.mainWindowMs,0)/2}];
 }));
+benchmarks.correctedP0Launcher=readJson('output/p0-launcher-final/startup.json');
+if(!Array.isArray(benchmarks.correctedP0Launcher)||benchmarks.correctedP0Launcher.some(s=>!s.mainWindowMs||s.exited))throw Error('P0 package startup evidence missing');
+benchmarks.caveats.push('The historical RC1 summaries describe 2.2.0 only; correctedP0Launcher measures the 2.2.1 RC2 portable image.');
 const librarySuite=tests.find(t=>t.source.endsWith('TEST-com.maxrave.simpmusic.DesktopLibraryUpgradeTest.xml'));
 if(!librarySuite||librarySuite.tests!==3)throw Error('Real library regression evidence missing');
 const schemaPath='data/schemas/com.maxrave.data.db.MusicDatabase/26.json';
@@ -64,14 +67,31 @@ if(!sameSchema)throw Error('Windows baseline database schema changed');
 const libraryVerification={passed:true,scope:'Disposable real SQLite fixtures; Room reopen/migration and staged backup/restore',baselineSchema26Unchanged:sameSchema,schema26Sha256:sha(path.join('core',schemaPath)),tests:librarySuite,osInstalledUpgrade:'NOT PERFORMED; use disposable Windows account/VM for OS installation acceptance',userDataUsed:false};
 const copy=(source,target)=>{fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(source,target);};
 for(const t of tests)copy(t.source,path.join(out,'verification','final-tests',path.basename(t.source)));
-for(const file of ['build-release-resumed.log','release-regressions-final.log'])copy(path.join('.build-tools',file),path.join(out,'verification',file));
-for(const [label,dir] of Object.entries({portable:'final-launcher-verified',msi:'msi-launcher-verified',baseline:'baseline-launcher-verified'})){
+for(const file of ['build-radio-p0-final.log','radio-p0-offline.log'])copy(path.join('.build-tools',file),path.join(out,'verification',file));
+for(const [label,dir] of Object.entries({portable:'p0-launcher-final',historicalBaseline:'baseline-launcher-verified'})){
  for(const file of fs.readdirSync(path.join('output',dir)).filter(f=>/^(startup\.json|run-\d+\.(stdout|stderr)\.log)$/.test(f)))copy(path.join('output',dir,file),path.join(out,'verification','startup',label,file));
 }
-for(const [source,target] of Object.entries({'branding/windows-v0.2-engineering-report.txt':'windows-v0.2-engineering-report.txt','branding/windows-v0.2-changelog.txt':'windows-v0.2-changelog.txt','branding/windows-v0.2-runtime-tests.txt':'runtime-tests.txt','branding/windows-v0.2-testing.txt':'START-HERE.txt','scripts/windows/start-release-test.ps1':'Start-Isolated-Test.ps1'}))copy(source,path.join(out,target));
+for(const [source,target] of Object.entries({'branding/windows-v0.2-engineering-report.txt':'windows-v0.2-engineering-report.txt','branding/windows-v0.2-radio-p0-report.txt':'radio-p0-report.txt','branding/windows-v0.2-changelog.txt':'windows-v0.2-changelog.txt','branding/windows-v0.2-runtime-tests.txt':'runtime-tests.txt','branding/windows-v0.2-testing.txt':'START-HERE.txt','scripts/windows/start-release-test.ps1':'Start-Isolated-Test.ps1'}))copy(source,path.join(out,target));
+const onlineSuite=tests.find(t=>t.source.endsWith('TEST-com.maxrave.data.mediaservice.RadioOnlineAcceptanceTest.xml'));
+const endToEndSuite=tests.find(t=>t.source.endsWith('TEST-com.maxrave.data.mediaservice.RadioEndToEndTest.xml'));
+if(!onlineSuite||onlineSuite.tests!==1||!endToEndSuite||endToEndSuite.tests!==1)throw Error('Full Radio integration evidence missing');
+const profile=fs.readFileSync('core/data/build/radio-online-profile.txt','utf8').trim();
+if(!path.basename(profile).startsWith('rishify-radio-p0-'))throw Error('Unexpected online test profile');
+const summary=fs.readFileSync(path.join(profile,'online-acceptance.txt'),'utf8');
+if(!summary.includes('PASS ALL ONLINE SCENARIOS'))throw Error('Online acceptance scenario incomplete');
+copy(path.join(profile,'online-acceptance.txt'),path.join(out,'verification/radio/online-acceptance.txt'));
+const diagnosticFiles=fs.readdirSync(path.join(profile,'.rishify/diagnostics')).filter(f=>f.endsWith('.jsonl'));
+const events=[];
+for(const file of diagnosticFiles){
+ const source=path.join(profile,'.rishify/diagnostics',file);
+ copy(source,path.join(out,'verification/radio/diagnostics',file));
+ events.push(...fs.readFileSync(source,'utf8').trim().split('\n').filter(Boolean).map(line=>JSON.parse(line)));
+}
+const radioVerification={passed:true,release:'2.2.1 RC2',productionReady:false,originalFailureSeed:'fmwThvi4VKs',onlineSuite,endToEndSuite,seeds:summary.split('\n').filter(l=>l.startsWith('SEED ')),scenarios:summary.split('\n').filter(l=>l.startsWith('PASS ')),diagnosticEvents:events.length,rawProviderEvents:events.filter(e=>e.stage==='provider.raw').length,batches:events.filter(e=>e.stage==='filter.batch').map(e=>e.detail),requestOutcomes:events.filter(e=>e.stage==='discovery.end').map(e=>e.detail),rootCauses:['Legacy mapper availability placeholder incorrectly treated as unplayability','Initial fetch races asynchronous MPV single-seed installation','Exclusions after artist-capped ranking and dropped continuation starve discovery'],priorCheckpointPreserved:git(['merge-base','--is-ancestor','21f83e8','HEAD'],path.resolve('core'))===''};
+if(!radioVerification.rawProviderEvents)throw Error('Raw API diagnostic evidence missing');
 const pendingUserAcceptance=['Extended continuous playback','Radio Refresh','Mood Switching','Play Next','Real network-loss recovery','Everyday usability and responsiveness'];
-const manifest={createdAt:new Date().toISOString(),status:'RELEASE CANDIDATE - PENDING USER ACCEPTANCE',productionReady:false,userAcceptance:pendingUserAcceptance.map(test=>({test,status:'PENDING USER ACCEPTANCE'})),branch:git(['branch','--show-current']),sourceCommit:git(['rev-parse','HEAD']),applicationParentCommit:'d6335cb2c42ef9443af32ea46ce5626b81a288b5',coreBranch:git(['branch','--show-current'],path.resolve('core')),coreCommit:git(['rev-parse','HEAD'],path.resolve('core')),installerVersion:'2.2.0',productRelease:'RishiFy Windows v0.2 x64 RC',tests:totals,mpvArchiveSha256:sha('.build-tools/mpv-windows-x64.tar.gz'),mpvDllSha256:sha('mpv-natives/windows-x64/libmpv-2.dll'),protectedBaselines:{windows: audit.baseline,android:audit.android},installerPath:path.join(out,'RishiFy-Windows-v0.2-x64.msi'),executablePath:path.join(out,'portable','RishiFy','RishiFy.exe')};
-for(const [file,obj] of Object.entries({'feature-parity-audit.json':audit,'automated-test-results.json':{totals,suites:tests},'library-upgrade-verification.json':libraryVerification,'startup-benchmarks.json':benchmarks,'release-manifest.json':manifest}))fs.writeFileSync(path.join(out,file),JSON.stringify(obj,null,2)+'\n');
+const manifest={createdAt:new Date().toISOString(),status:'RELEASE CANDIDATE RC2 - P0 FIX VERIFIED IN DEVELOPER SCENARIOS - PENDING USER ACCEPTANCE',productionReady:false,userAcceptance:pendingUserAcceptance.map(test=>({test,status:'PENDING USER ACCEPTANCE'})),branch:git(['branch','--show-current']),sourceCommit:git(['rev-parse','HEAD']),preservedCoreCheckpoint:'21f83e8b62c5013bfa0b4d38f39cf7eca9fb5c27',coreBranch:git(['branch','--show-current'],path.resolve('core')),coreCommit:git(['rev-parse','HEAD'],path.resolve('core')),installerVersion:'2.2.1',productRelease:'RishiFy Windows v0.2 x64 RC2 P0 correction',tests:totals,mpvArchiveSha256:sha('.build-tools/mpv-windows-x64.tar.gz'),mpvDllSha256:sha('mpv-natives/windows-x64/libmpv-2.dll'),protectedBaselines:{windows: audit.baseline,android:audit.android},installerPath:path.join(out,'RishiFy-Windows-v0.2-x64.msi'),executablePath:path.join(out,'portable','RishiFy','RishiFy.exe')};
+for(const [file,obj] of Object.entries({'radio-p0-verification.json':radioVerification,'feature-parity-audit.json':audit,'automated-test-results.json':{totals,suites:tests},'library-upgrade-verification.json':libraryVerification,'startup-benchmarks.json':benchmarks,'release-manifest.json':manifest}))fs.writeFileSync(path.join(out,file),JSON.stringify(obj,null,2)+'\n');
 fs.writeFileSync(path.join(out,'git-commits.txt'),'PARENT\n'+git(['log','--oneline','962c679a..HEAD'])+'\n\nCORE\n'+git(['log','--oneline','a776dfb2..HEAD'],path.resolve('core'))+'\n');
 console.log(JSON.stringify({out,totals,rootAuditFiles:diff.length,coreAuditFiles:coreDiff.length,manifest},null,2));
 if(totals.failures||totals.errors)process.exitCode=1;

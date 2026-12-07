@@ -830,7 +830,7 @@ buildkonfig {
     exposeObjectWithName = "BuildKonfig"
     targetConfigs {
         create("jvm") {
-            buildConfigField(STRING, "versionName", "Windows v0.2 (2.2.0)")
+            buildConfigField(STRING, "versionName", "Windows v0.2 RC2 (2.2.1)")
         }
     }
     defaultConfigs {

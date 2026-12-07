@@ -1,0 +1,102 @@
+RishiFy Windows v0.2 RC2 / 2.2.1 - P0 Radio regression investigation
+
+Release status: corrected release candidate, PENDING USER ACCEPTANCE.
+Windows v0.2 is not declared stable. The affected 2.2.0 RC1 is superseded.
+Core checkpoint 21f83e8 and all preceding successful changes remain ancestors.
+
+ROOT CAUSES CONFIRMED
+1. Representation mismatch, not duplicate policy: SongItem.toTrack() initializes
+   isAvailable=false as a legacy mapper placeholder. The new RadioDuplicateGuard
+   interpreted it as authoritative provider unplayability and discarded every
+   recommendation. Windows v0.1 and Android v0.5 passed these mapped tracks into
+   their ranker without this availability test. Seed search conversion uses true,
+   making isolated synthetic policy tests miss the repository-to-queue mismatch.
+   RC2 removes this invalid availability inference while preserving exact-ID,
+   normalized recording, queue, within-batch and session/persistent exclusions.
+
+2. Asynchronous single-seed readiness: MpvPlayerAdapter.setMediaItem schedules
+   work on its serialized dispatcher. The immediate getRelated() can observe
+   current=null and STATE_CREATED even though playback starts shortly afterward.
+   Original online trace: seed=fmwThvi4VKs, state=STATE_CREATED, size=1,
+   current=null; queue.rejected. Checkpoint 21f83e8 checked readiness too early.
+   RC2 marks a new source CREATED and confirms the requested matching single seed from the
+   actual player item transition before starting discovery. Stale/empty/multi-item
+   loading queues are not promoted. Real HTTP-to-libmpv tests cover this lifecycle.
+
+3. Discovery starvation: ranking before exclusions could spend the artist-capped
+   shortlist on queued/history recordings. Continuation tokens were discarded,
+   and an empty first batch gave the old breadth-first loop no alternate seeds.
+   RC2 applies explicit-content policy, then exact/recording/history exclusion,
+   then personalization ranking. One bounded pipeline explores continuation pages,
+   provider-related tracks and relevant artist search. Already-heard recordings
+   may provide discovery context but are never appended automatically.
+
+4. The new full-path fixture exposed empty artwork lists throwing in conversion
+   to database/player items. Both conversions now use lastOrNull with the existing
+   artwork fallback. No recording identity or intentional replay rule changed.
+
+BOUNDS AND MOOD PRESERVATION
+At most eight repository requests and 45 seconds per operation; each request is
+capped at ten seconds or the remaining budget. A single seed's continuation chain
+is capped at two continuation pages; visited tokens, seed requests and normalized
+search queries are not repeated. The pending discovery frontier is capped at 30.
+Artist searches and related-track exploration remain anchored to the provider
+neighbourhood. Non-Similar moods only append mood-qualified search results;
+unqualified related results supply alternate artists, never an implicit mood reset.
+Partial successful results survive later errors/timeouts. Existing automatic
+outage recovery remains limited to two delayed retries. No duplicate fallback or
+uncontrolled retry loop is introduced. Provider errors are distinguished from
+valid but exhausted results in diagnostics and UI status.
+
+DIAGNOSTICS
+Opt in with -Drishify.radioTrace=true or Start-Isolated-Test.ps1 -RadioTrace.
+Each process writes an isolated .rishify/diagnostics/radio-<time>.jsonl, capped at
+64 MiB. Logging is off by default and does not include request authorization,
+cookies or signed media URLs. Diagnostic write failures do not affect playback.
+Records include seed ID/title/artists, queue readiness and rejected guards,
+history load counts, mood/query, request/retry ordinal, continuation tokens,
+raw next/search HTTP response bodies/status, repository seed/distinct/audio-only
+counts, mapper availability placeholders, explicit-content eligibility, exact-ID,
+normalized-recording and persistent-history rejection counts, ranking counts,
+accepted queue candidates, and operation request/error/budget totals.
+Persistent-history rejection counts are provenance subsets of exact-ID and
+normalized-recording rejection counts, not additional disjoint rejections.
+
+REGRESSION EVIDENCE
+RadioEndToEndTest: actual HTTP fixture -> scraper/JSON parser -> real repository
+mapper -> SQLite-backed desktop handler -> actual libmpv playback and queue.
+It also verifies that a one-item album does not start unrequested Radio. It
+asserts the real mapped recommendation flag is false, single-seed population,
+fresh refresh, playback identity/position retention, automatic duplicate exclusion,
+manual Play Next preservation across refresh and intentional replay.
+RadioDiscoveryPipelineTest: four tests cover exclusion provenance, saturated-history
+continuation, mood-preserving related-artist expansion and bounded provider outage.
+Existing identity, queue, initial-buffering recovery, EQ, library migration,
+backup/restore and rollback tests remain in the final suite.
+
+RadioOnlineAcceptanceTest is explicitly enabled with -PradioOnline=true. It uses
+the real search/recommendation repositories, real disposable SQLite/preferences,
+the desktop handler and muted actual libmpv playback. No GUI or mock playback.
+Three seeds: KHUDAYA VE (fmwThvi4VKs; SALIM MERCHANT, SALIM-SULAIMAN,
+SHABBIR AHMED), Daft Punk Veridis Quo and Arijit Singh Kesariya.
+The first online run populated 16-item queues, exercised all six moods for
+KHUDAYA VE, Similar/Chill for both other seeds, fresh refreshes, manual queue
+preservation, intentional replay and actual low-water automatic replenishment
+from 17 to 32 entries. Current item/position were checked across mood changes.
+The final build reruns this scenario with an additional advancing-position check
+after each low-water transition. Exact final results and seed metadata are in
+radio-p0-verification.json, verification/radio/online-acceptance.txt, final XML
+and the opt-in JSONL traces. These are bounded developer scenarios, not a claim
+of hours-long playback stability, acoustic identity or mood-classification quality.
+
+BASELINE AND DELIVERY SAFETY
+The shared getRelatedData/automix parser used by Windows v0.1 and Android v0.5
+was retained. Android's Media3 implementation and signing configuration were not
+replaced. Windows keeps atomic MPV queue edits and its networking/backup fixes.
+Only development branches are updated. Existing application data is never used.
+Installer patch level 2.2.1 distinguishes the fix from the affected 2.2.0 build
+while retaining the stable MSI UpgradeCode. Old release folders stay preserved
+for investigation; use output/RishiFy-Windows-v0.2-x64-RC2-P0-Final artifacts.
+Extended continuous playback, real network-loss recovery and everyday personal
+acceptance remain PENDING USER ACCEPTANCE. Automated online Radio/mood/queue
+scenarios pass only when their recorded final XML and report say so.

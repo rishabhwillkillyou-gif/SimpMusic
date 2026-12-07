@@ -1,4 +1,4 @@
-RishiFy Windows v0.2 RC (Windows Installer version 2.2.0)
+RishiFy Windows v0.2 RC2 (Windows Installer version 2.2.1)
 Status: PENDING USER ACCEPTANCE; production readiness is not declared.
 
 Added
@@ -13,6 +13,13 @@ Added
   explicit exhaustion messages and persistent recent-Radio history.
 
 Fixed
+- P0: recommendation mapper availability placeholders no longer discard all
+  provider recommendations. Exact-ID and intelligent recording guards remain.
+- P0: single-seed readiness follows asynchronous MPV installation; initial
+  search-result Radio generation is now tested through the complete pipeline.
+- Radio discovery filters exclusions before ranking and follows bounded
+  continuation/related-track/artist exploration while preserving the mood.
+- Empty artwork lists use the existing safe fallback rather than throwing.
 - A playable search/share seed now initializes Radio readiness before its first
   recommendation fetch, without overriding stale or loading playlist state.
 - Distinct live/acoustic/remix/cover and album-version metadata is preserved while
@@ -37,8 +44,9 @@ Build and verification
   atomic MPV queue edits, native EQ/replay and interrupted local HTTP recovery.
 - Added staged-backup/restore and rollback tests.
 - Verified real SQLite schema-26 reopening, schema-25 migration and backup/restore
-  with disposable libraries; 51 automated tests pass in total.
-- Corrected portable/MSI payloads and CDS verified. Bundled-launcher warm means:
+  with disposable libraries; 57 automated tests pass in total, including an
+  explicit online three-seed playback/Radio scenario and full-path HTTP fixture.
+- Corrected portable/MSI payloads and CDS verified. Historical 2.2.0 warm means:
   portable 5.356 seconds, extracted MSI 5.248 seconds (window appearance only).
 - Added reproducible Windows build, isolated-profile startup/runtime scripts,
   release collection, artifact checksums and machine-readable parity reports.

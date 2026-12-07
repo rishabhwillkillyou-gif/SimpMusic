@@ -9,5 +9,5 @@ const header=Buffer.alloc(22); header.writeUInt16LE(1,2); header.writeUInt16LE(1
 header[6]=width===256?0:width;header[7]=height===256?0:height;
 header.writeUInt16LE(1,10);header.writeUInt16LE(32,12);header.writeUInt32LE(png.length,14);header.writeUInt32LE(22,18);
 fs.writeFileSync('composeApp/icon/circle_app_icon.ico',Buffer.concat([header,png]));
-fs.writeFileSync('branding/windows-build-v0.2.txt','RishiFy Windows v0.2\nWindows Installer version: 2.2.0\n');
+fs.writeFileSync('branding/windows-build-v0.2.txt','RishiFy Windows v0.2\nWindows Installer version: 2.2.1 (P0 Radio correction, RC2)\n');
 console.log(JSON.stringify({brandingPngSha256:crypto.createHash('sha256').update(png).digest('hex'),width,height}));
