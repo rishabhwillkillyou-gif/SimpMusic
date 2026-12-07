@@ -1,0 +1,48 @@
+RishiFy Windows v0.2 RC - start personal testing
+
+This is a release candidate, not production approval. Installer version: 2.2.0.
+
+QUICK START WITH YOUR EXISTING DATA PRESERVED
+Open PowerShell in this release folder and run:
+  powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-Isolated-Test.ps1
+The packaged runtime is included; no separate Java installation is needed.
+Your test library/preferences will be stored in the sibling folder
+  ..\RishiFy-v0.2-user-test-profile
+It starts empty. Existing installed .rishify data and protocol associations are
+not changed. The launcher restores its environment after starting the child.
+You may reuse this test profile for your acceptance sessions.
+
+ARTIFACTS
+- RishiFy-Windows-v0.2-x64.msi: unsigned x64 installer. To test OS upgrade/
+  uninstall safely, use a disposable Windows account/VM or a disposable library.
+  No installed upgrade over your real app was performed by the developer.
+- portable/RishiFy/RishiFy.exe: keep its adjacent app/ and runtime/ folders.
+- RishiFy-Windows-v0.2-x64-portable.zip: verified archive of that whole app image.
+  For the isolated launcher above, use this release folder's portable/ layout.
+Starting RishiFy.exe directly uses the normal user profile. Use the script above
+for an empty, separate acceptance profile instead.
+
+PENDING USER ACCEPTANCE
+1. Extended continuous playback.
+2. Radio Refresh: generated upcoming songs refresh while playback continues;
+   manual queue additions survive and automatic duplicates are avoided.
+3. Mood Switching: try all moods without choosing a new seed; inspect successful
+   queue changes and failed-provider behavior.
+4. Play Next: move an upcoming song, try rapid queue edits and intentional replay.
+5. Real network-loss recovery: disconnect/reconnect, then inspect continuity,
+   pause, seek and same-song recovery.
+6. Everyday usability and responsiveness, including startup and your usual flows.
+All six categories are PENDING USER ACCEPTANCE, neither failed nor passed.
+
+Please record the seed/song, mood, queue action, approximate time, expected and
+actual behavior if a problem occurs. Extended provider/network behavior is not
+proven by the automated fixtures. Library backups include database/preferences/
+Radio history, not downloaded media file contents.
+
+EVIDENCE
+51 automated tests passed. See automated-test-results.json, runtime-tests.txt,
+windows-v0.2-engineering-report.txt and startup-benchmarks.json.
+Checksums: SHA256SUMS.txt and artifact-sha256.json. The checksum-verification.json
+records developer readback, including every portable ZIP payload file.
+Compare a downloaded/copied MSI with Get-FileHash -Algorithm SHA256 before use.
+publication-verification.json identifies the published parent and core commits.

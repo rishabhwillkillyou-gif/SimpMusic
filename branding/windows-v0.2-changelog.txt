@@ -1,0 +1,49 @@
+RishiFy Windows v0.2 RC (Windows Installer version 2.2.0)
+Status: PENDING USER ACCEPTANCE; production readiness is not declared.
+
+Added
+- Queued-song Play Next using atomic MPV timeline edits and stale-index checks.
+- In-place Refresh Radio that preserves the playing item and manual queue choices.
+- Persistent Radio mood controls without selecting a new seed.
+- Player-menu access to the existing live ten-band equalizer and presets.
+- Search suggestion Play Next and larger labelled player queue/playlist buttons.
+- Exact-ID and conservative recording-metadata duplicate prevention across queue,
+  recommendation batches, the app session and recent listening across restarts.
+- Bounded recommendation exploration/replenishment, limited delayed recovery,
+  explicit exhaustion messages and persistent recent-Radio history.
+
+Fixed
+- A playable search/share seed now initializes Radio readiness before its first
+  recommendation fetch, without overriding stale or loading playlist state.
+- Distinct live/acoustic/remix/cover and album-version metadata is preserved while
+  common lyric/video/audio uploads are recognized as the same recording.
+- Initial playback at time zero now has bounded recovery after a broken stream.
+- Removed redundant URL preflight requests while retaining native retry handling.
+- Desktop backup/restore now uses .rishify preferences. Restores validate and stage
+  files, apply before storage opens, and preserve original files for rollback.
+- Empty now-playing IDs no longer trigger unnecessary like-status requests.
+
+Startup and desktop
+- Hardware/VM discovery runs off the UI thread and caches the chrome decision.
+- Nonessential protocol/notification work and MPV discovery are deferred safely.
+- Artwork shares an HTTP connection pool.
+- Home preference reads no longer block UI initialization; the cached home feed
+  appears independently of slower discovery/chart requests and remains offline.
+- Preserved process locking, Windows-safe settings IO, stable installer upgrade
+  identity, RishiFy branding, media integration, tray and mini-player behaviour.
+
+Build and verification
+- Added deterministic tests for Radio identity, replenishment, persistence,
+  atomic MPV queue edits, native EQ/replay and interrupted local HTTP recovery.
+- Added staged-backup/restore and rollback tests.
+- Verified real SQLite schema-26 reopening, schema-25 migration and backup/restore
+  with disposable libraries; 51 automated tests pass in total.
+- Corrected portable/MSI payloads and CDS verified. Bundled-launcher warm means:
+  portable 5.356 seconds, extracted MSI 5.248 seconds (window appearance only).
+- Added reproducible Windows build, isolated-profile startup/runtime scripts,
+  release collection, artifact checksums and machine-readable parity reports.
+- Windows CI now targets v0.2 and includes the desktop verification suites.
+- No Android signing configuration, keys or protected baseline branch changed.
+
+See the engineering report, runtime-tests.txt and JSON results for exact verified
+coverage, final startup measurements, remaining acceptance tests and limitations.

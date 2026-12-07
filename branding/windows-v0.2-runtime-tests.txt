@@ -1,0 +1,65 @@
+RishiFy Windows v0.2 RC - developer verification and user acceptance
+
+STATUS: RELEASE CANDIDATE - PENDING USER ACCEPTANCE
+Production readiness is not declared.
+
+AUTOMATED RESULTS
+51 tests passed; zero failures, errors or skips. The corrected build passed 48
+tests, including three search-seed lifecycle regressions. The final test-only
+verification adds three real SQLite library/restore tests. See the XML evidence
+in verification/ and automated-test-results.json for suite counts and timestamps.
+
+Coverage: recording identity/variants, bounded replenishment/exhaustion, queue
+trim and stale queue rejection, atomic MPV Play Next/current-item retention,
+intentional replay, local native MPV EQ/seek/replay, persistent Radio history,
+Windows protobuf preferences, backup staging, invalid archive rejection and
+rollback preservation. Concurrent byte-range HTTP fixtures verify initial
+buffering recovery after an interrupted connection. This is automated coverage;
+it does not establish live-provider acceptance.
+
+REAL LIBRARY UPGRADE AND RESTORE
+Disposable SQLite fixtures use exported schema 26 (unchanged from Windows v0.1)
+and historical schema 25. Current Room reopens schema 26 and migrates 25 to 26
+without losing song IDs, likes, play time, download metadata, playlists and
+membership, search, queue or dummy account metadata. An actual schema-26 backup
+is staged, applied and reopened by Room; original DB/WAL/SHM rollback copies and
+protobuf preferences are checked. Unknown preference keys and EQ bands survive.
+No real account tokens or user library were accessed. Downloaded media contents
+are not included in this backup format. An OS-installed upgrade/uninstall over
+a representative full library was not performed; use a disposable account/VM
+for that additional acceptance.
+
+PACKAGE VERIFICATION
+Application JARs match the tested build, including core 21f83e8. The MSI was
+administratively extracted, not installed over the user's app. Its 609 runtime
+payload files match the portable image. Compose's empty Skiko resource JAR has
+equivalent ZIP entries but different timestamps/name; launcher configs match
+after that filename normalization. Build/package marker differences are recorded.
+x64 launcher/MPV, stable UpgradeCode, version 2.2.0 and bundled CDS are verified.
+The bundled runtime starts with -Xshare:on. Portable ZIP entries are read back
+individually and final SHA-256 checksums independently recomputed.
+
+FINAL AUTOMATED STARTUP
+Milliseconds; first fresh profile, next two warm:
+Corrected portable:              5151 / 5276 / 5436; warm mean 5356.
+Corrected extracted MSI payload: 6126 / 5230 / 5265; warm mean 5247.5.
+Installed v0.1 bundled baseline:19150 / 5848 / 8567; warm mean 7207.5.
+Same script, separate isolated profiles, no concurrent build. External window
+appearance only, not interaction-ready latency. Three samples per image, no
+reboot or OS-cache flush; baseline variance is substantial. No 2-3 second
+interactive startup claim is established. JSON and per-run logs are included.
+
+PENDING USER ACCEPTANCE
+- Extended continuous playback: PENDING USER ACCEPTANCE
+- Radio Refresh: PENDING USER ACCEPTANCE
+- Mood Switching: PENDING USER ACCEPTANCE
+- Play Next: PENDING USER ACCEPTANCE
+- Real network-loss recovery: PENDING USER ACCEPTANCE
+- Everyday usability and responsiveness: PENDING USER ACCEPTANCE
+
+The user explicitly owns these checks. They are neither failed nor passed and
+do not block RC delivery. No prolonged Computer Use or playback was performed
+during final developer verification. Historical short UI observations are not
+acceptance of the corrected package. Start-Isolated-Test.ps1 launches a separate
+profile without changing existing .rishify data or protocol registration.
+Signing, live mood quality and hours-long playback are not established by tests.

@@ -1,0 +1,172 @@
+RishiFy Windows v0.2 RC — engineering and feature-parity report
+
+STATUS: RELEASE CANDIDATE - PENDING USER ACCEPTANCE
+Production readiness is not declared. Current artifacts reside in
+output/RishiFy-Windows-v0.2-x64-Verified; earlier candidates remain preserved.
+
+SCOPE AND SOURCE AUDIT
+The working directory is F:\Codex Projects\RishiFy\rishify-windows-v0.2.
+The parent development branch is rishify-windows-v0.2. Core changes are isolated
+on rishify-windows-v0.2-core. No blind merge of the Android branch was performed.
+
+Windows baseline: 962c679afbe6a30c22241fa7c24f0fdcb17b2094.
+Android v0.5 baseline: d80bafc6a7cda0d591ff976180dca963494b609e.
+Windows baseline core: a776dfb2ac82bca03cb8014cf0d93c75d51ee0ff.
+Android v0.5 core: d215329706ff68949fba0253ff43431f375a0333.
+feature-parity-audit.json records every differing parent and core source path
+and the decision made for it. Signing scripts, signing workflows, Android-only
+Media3 code and Android release configuration were not imported or changed.
+
+APPLICABLE ANDROID FEATURES
+1. Search Everywhere: retained the shared All search, which combines songs,
+   videos, artists, albums, playlists, featured playlists and podcasts, including
+   existing standard-YouTube fallback. Added Android v0.5's suggestion-row Play
+   Next action and shared view-model dispatch.
+2. Queue Play Next: ported the queue-row action. JVM moves a queued item in place
+   using the serialized player dispatcher. Current item identity and playback
+   handle are retained. A stale queue or index cannot mutate the new queue.
+3. Refresh Radio: implemented in-place replacement of generated upcoming songs.
+   Explicit manual queue additions are retained. Failed/stale/empty results do
+   not discard the queue. Playback is not restarted to refresh recommendations.
+4. Mood selection: Similar, Chill, Energetic, Focus, Happy and Melancholy controls
+   sit next to Refresh Radio. They use the current song/related artists; a new
+   seed is unnecessary. The mood is saved after successful refresh. Failed
+   changes restore the previous selection. Mood queries use provider search;
+   they are not audio-feature measurements or a guaranteed energy classifier.
+5. Equalizer: ported quick access from the player menu. Reuses existing ten-band
+   controls, preamp, presets and AutoEq data. Desktop processing stays in MPV's
+   labelled lavfi filter chain; it does not depend on Android AudioEffect APIs.
+6. Recommendations: retained playback-event taste and artist affinity ranking.
+   Expanded duplicate checks apply to automatic candidates, not user choices.
+7. Recovery/buffering: retained Windows source-only prefetch, buffering reserve,
+   bounded reconnect settings, URL invalidation/retry and last-position recovery.
+   Ported removal of redundant stream URL preflight requests. Initial buffering
+   also has a bounded recovery path rather than waiting forever at time zero.
+8. Backup/restore: fixed stale .simpmusic preferences paths. Windows backs up
+   .rishify preferences, the database and optional recent-Radio file. Restore is
+   validated and staged; it is applied before Koin opens storage on next launch.
+   A rollback directory retains original DB, preferences and WAL/SHM files.
+9. Shared player buttons: ported larger labelled queue and add-to-playlist targets.
+
+INHERITED WINDOWS FEATURES PRESERVED
+RishiFy artwork and app label; stable Windows Installer upgrade identity;
+single-instance process lock and restore requests; per-user deep links;
+tray controls; mini-player; Windows media integration; playback speed/pitch;
+crossfade/DJ mode; echo/reverb and AutoEq; playlists, downloads, local history,
+recommendation tracking, login sync, existing import support and preferences.
+The Android branch would remove several Windows-safe preferences/storage and
+networking fixes; those reversions were deliberately excluded.
+
+ENDLESS RADIO DUPLICATE POLICY
+Exact song IDs are blocked. Normalized title/primary-artist metadata detects
+common official-audio, music-video and lyric uploads. Unicode is supported.
+Live, acoustic, instrumental, cover, remix, slowed, demo and remastered version
+text is preserved; album version metadata and materially different durations
+help protect genuinely different recordings. Missing artists are treated
+conservatively rather than collapsing common song names.
+
+The session guard survives queue trimming, refreshes and mood changes. Recent
+played tracks are persisted separately in .rishify/radio-recent-v2.json, with a
+seven-day/1,000-track retention window across restarts. Existing playback events
+seed the guard as well. Candidates are checked against live/upcoming tracks,
+session/recent history and earlier selections within a replenishment operation.
+Queue trimming never erases the independent session history.
+
+Each replenishment explores at most four provider batches and has a 35-second
+overall budget with per-fetch timeouts. It explores related artists rather than
+switching to unrelated random content. Insufficient pools permit two delayed
+automatic retries, then show a clear exhausted/unavailable status. No fallback
+silently appends repeats. Refresh remains available for a later explicit retry.
+
+Manual replay, manual Play Next, user-selected songs and repeat modes bypass
+automatic recommendation filtering. Queued-item move and Refresh Radio reject
+shuffle mode because an unshuffled index cannot safely identify the next item;
+the UI explains that shuffle must be turned off for those two operations.
+
+STARTUP CHANGES AND MEASUREMENT
+Moved the synchronous PowerShell/WMIC hardware probe off the Compose UI thread;
+cached window-chrome choice with a safe native-decoration first-run fallback.
+Moved nonessential native MPV discovery, protocol registration and notification
+initialization off the startup path where safe. Reused the artwork HTTP client.
+The Windows runtime also generates a standard JDK class-data-sharing archive;
+it contains no application account data or profile-based training.
+Removed blocking home-view-model preference reads. Home content has an additive
+preferences cache scoped by account/location/language. The feed no longer waits
+for charts, moods or new releases before becoming available.
+
+Final automated bundled-launcher timings, collected without concurrent builds:
+- Corrected portable: fresh profile 5,151 ms; warm 5,276 / 5,436 ms.
+- Corrected extracted MSI payload: fresh 6,126 ms; warm 5,230 / 5,265 ms.
+- Installed v0.1 baseline: fresh 19,150 ms; warm 5,848 / 8,567 ms.
+Separate disposable profiles use the same measurement script. Warm means are
+5,356 / 5,247.5 / 7,207.5 ms respectively. These measure main-window appearance,
+not interactive latency. Three samples per image, substantial baseline variance,
+no reboot or OS-cache flush. MSI timings use its administratively extracted
+launcher, not a system-installed upgrade. Historical timings remain separate
+in startup-benchmarks.json. No prolonged Computer Use or playback was performed.
+The requested 2–3 second interactive-UI target has not been established.
+
+DATA AND ROLLBACK
+The database schema remains version 26. Existing .rishify DB/preferences paths
+and preferences protobuf encoding are preserved. No real user database was used
+for automated tests. No signing key was read, generated, changed or distributed.
+No baseline branch was reset, checked out for editing, merged into or pushed.
+Core 21f83e8 is published on rishify-windows-v0.2-core and pinned by the parent
+gitlink. publication-verification.json records parent/core remote heads and
+protected baseline heads after publication.
+
+Installer version 2.2.0 distinguishes this Windows v0.2 release from prior 2.1.7
+installers without changing Android version codes or the stable UpgradeCode.
+The portable executable requires its adjacent app/ and runtime/ directories.
+No installer was run against the user's existing installation during development.
+
+VALIDATION AND REMAINING ACCEPTANCE
+automated-test-results.json contains exact suite counts, timestamps and outcome.
+The suites cover recording identity, variants, exhaustion, bounded replenishment,
+queue trimming, stale queue checks, atomic queued Play Next, current-item retention,
+manual replay allowance, real MPV EQ/seek/replay, preferences compatibility,
+persistent recent history, staged restores and rollback preservation.
+Final results: 51 tests, zero failures, errors or skips. Three real SQLite tests
+reopen schema 26, migrate schema 25 to 26, and round-trip backup/staged restore
+before reopening with Room. Songs, likes, play time, download metadata,
+playlists/membership, search/queue records, dummy account metadata, unknown
+preference keys and EQ values survive. Original DB/WAL/SHM rollback copies are
+checked. The version-26 schema is unchanged from Windows v0.1. Test-only source
+and dependencies do not change the application runtime or require a new package.
+Runtime observations and precise remaining manual tests are in runtime-tests.txt.
+
+Live verification exposed a created-state search seed rejected by the Radio
+readiness guard. Core 21f83e8 initializes only a single seed matching the active
+player item. Stale requests, empty queues and loading playlists are not promoted.
+Three regressions passed before the corrected MSI build.
+
+PENDING USER ACCEPTANCE (explicitly delegated; neither failed nor passed):
+extended continuous playback; Radio Refresh; Mood Switching; Play Next;
+real network-loss recovery; everyday usability and responsiveness.
+These checks do not block RC delivery. Representative full-library and OS-level
+installed upgrade/uninstall acceptance should use a disposable Windows account
+or VM. Developer checks establish real data compatibility and MSI payload and
+identity, not an installed upgrade over the user's application.
+
+KNOWN LIMITATIONS
+Metadata matching is not acoustic fingerprinting. Unlabelled alternate masters
+or versions with indistinguishable metadata can evade matching or be ambiguous.
+Persistent deduplication has the documented retention window. Provider shortages
+can produce short batches or stop generation without discarding existing songs.
+Mood results depend on provider metadata/search relevance. Windows FOSS packaging
+retains the existing no-credentials flavour; optional full-build service accounts
+are not introduced. Installer signing and extended end-user playback acceptance
+are outside the automated local tests. Consult runtime-tests.txt for observations.
+The installer is unsigned. The startup target remains unmet. The six delegated
+live acceptance categories remain PENDING USER ACCEPTANCE. This RC is for
+personal testing; automated checks do not constitute production approval.
+
+BUILD ENVIRONMENT
+Windows x64, Microsoft JDK 21, project-pinned Gradle 9.5.1, jpackage and the
+project's WiX download task. The native archive is from the existing project
+release URL and its SHA-256 is
+256f17cf402c7583b8684d5a7cf585ad1b59695469219671f4887b9d8d272a99.
+The Windows build completed without installing Android SDK 37. All downloaded
+build tools and caches reside under the isolated worktree's .build-tools folder.
+Reproduce with scripts/windows/build-v02.ps1. See build logs and manifests for
+exact outputs and source revisions.
